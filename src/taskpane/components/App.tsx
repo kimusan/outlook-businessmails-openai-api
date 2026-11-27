@@ -489,6 +489,9 @@ function parseDialogMessage(raw: string): ResultDialogOutgoingMessage | null {
     if (parsed.type === "ready" || parsed.type === "close") {
       return parsed;
     }
+    if (parsed.type === "openExternal" && typeof parsed.url === "string") {
+      return parsed;
+    }
   } catch {
     return null;
   }
@@ -1323,6 +1326,31 @@ export default function App(props: AppProps) {
     };
   };
 
+  /*
+   * Open an external URL from rendered mail content in the user's default
+   * browser. Office.context.ui.openBrowserWindow is the supported way
+   * (Outlook classic desktop/Mac); where it is unavailable (Office on the
+   * web, new Outlook) fall back to window.open, which opens a browser tab
+   * from the user-gesture context.
+   */
+  const openExternalUrl = (url: string) => {
+    const ui = Office.context?.ui as
+      | { openBrowserWindow?: (url: string) => void }
+      | undefined;
+    if (ui && typeof ui.openBrowserWindow === "function") {
+      try {
+        ui.openBrowserWindow(url);
+        return;
+      } catch (error) {
+        appendDebugLog("openBrowserWindow failed; falling back to window.open", {
+          url,
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+    window.open(url, "_blank", "noopener");
+  };
+
   const openOrUpdateResultDialog = async (payload: ResultDialogIncomingMessage) => {
     if (payload.type === "resultPayload") {
       translationViewStateRef.current = null;
@@ -1401,6 +1429,10 @@ export default function App(props: AppProps) {
               } catch {
                 // Ignore close errors.
               }
+            }
+
+            if (message.type === "openExternal") {
+              openExternalUrl(message.url);
             }
           });
 

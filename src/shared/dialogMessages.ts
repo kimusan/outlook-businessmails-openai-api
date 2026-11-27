@@ -60,4 +60,18 @@ export interface ResultDialogCloseMessage {
   type: "close";
 }
 
-export type ResultDialogOutgoingMessage = ResultDialogReadyMessage | ResultDialogCloseMessage;
+/*
+ * A link (http/https) clicked in the dialog's rendered mail content. The
+ * dialog cannot open a browser itself (only messageParent is callable
+ * there); the task pane opens the URL via Office.context.ui.openBrowserWindow,
+ * which routes to the system default browser.
+ */
+export interface ResultDialogOpenExternalMessage {
+  type: "openExternal";
+  url: string;
+}
+
+export type ResultDialogOutgoingMessage =
+  | ResultDialogReadyMessage
+  | ResultDialogCloseMessage
+  | ResultDialogOpenExternalMessage;

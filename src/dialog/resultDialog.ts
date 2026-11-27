@@ -272,6 +272,34 @@ closeButton.addEventListener("click", () => {
   sendMessageToParent({ type: "close" });
 });
 
+/*
+ * Links in the rendered mail copy must open in the system browser, not
+ * inside the dialog window. The dialog cannot open a browser itself (the
+ * only Office API callable here is messageParent), so forward the URL to
+ * the task pane, which opens it via Office.context.ui.openBrowserWindow.
+ * Capture phase catches clicks on links deep in the adopted mail DOM
+ * before any default handling; rendered content is re-set via innerHTML
+ * so a document-level listener is the only stable hook.
+ */
+document.addEventListener(
+  "click",
+  (event) => {
+    const target = (event.target as HTMLElement | null)?.closest?.(
+      "a[href]"
+    ) as HTMLAnchorElement | null;
+    if (!target) {
+      return;
+    }
+    const href = target.getAttribute("href") || "";
+    if (!/^https?:\/\//i.test(href)) {
+      return;
+    }
+    event.preventDefault();
+    sendMessageToParent({ type: "openExternal", url: href });
+  },
+  true
+);
+
 Office.onReady(() => {
   Office.context.ui.addHandlerAsync(
     Office.EventType.DialogParentMessageReceived,
