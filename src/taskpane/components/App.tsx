@@ -587,6 +587,11 @@ export default function App(props: AppProps) {
     latestUpdate: TranslationUpdatePayload | null;
   } | null>(null);
   const activeRequestControllerRef = React.useRef<AbortController | null>(null);
+  // Item the current workflow was started on. With a pinned task pane the
+  // selection can change while a workflow is running; results must still be
+  // filed under the item they were produced FROM, not whatever is selected
+  // when the request completes.
+  const workflowStartItemIdRef = React.useRef<string>("");
   const chatRequestControllerRef = React.useRef<AbortController | null>(null);
   const keydownHandlerRef = React.useRef<(e: KeyboardEvent) => void>(() => {});
   const dialogSendFailureReportedRef = React.useRef<boolean>(false);
@@ -1492,7 +1497,10 @@ export default function App(props: AppProps) {
     payload: ResultDialogPayload,
     workflowKey: Workflow
   ): Promise<void> => {
-    const itemId = getCurrentItemIdOrEmpty() || "__unknown__";
+    // Prefer the item the workflow was started on: with a pinned pane the
+    // user can switch messages mid-run, and the result belongs to the
+    // original mail.
+    const itemId = workflowStartItemIdRef.current || getCurrentItemIdOrEmpty() || "__unknown__";
     const now = new Date().toISOString();
     const historyEntry: ResultHistoryEntry = {
       id: `${now}-${Math.random().toString(36).slice(2, 8)}`,
@@ -1661,6 +1669,7 @@ export default function App(props: AppProps) {
 
   const onRunWorkflow = async (workflowOverride?: Workflow) => {
     const activeWorkflow = workflowOverride || workflow;
+    workflowStartItemIdRef.current = getCurrentItemIdOrEmpty();
     setErrorText("");
     setStatusText("");
     setWorkflow(activeWorkflow);

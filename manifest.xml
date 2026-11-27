@@ -108,6 +108,88 @@
         <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Open AI workflows to draft replies, improve drafts, summarize, and translate emails."/>
       </bt:LongStrings>
     </Resources>
+    <!-- SupportsPinning is defined in the VersionOverrides v1.1 schema, so it
+         must live in a nested v1.1 block. Clients that understand v1.1 read
+         this block (enabling the pin icon on the task pane); older clients
+         fall back to the v1.0 content above. -->
+    <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides/1.1" xsi:type="VersionOverridesV1_1">
+      <Requirements>
+        <bt:Sets DefaultMinVersion="1.5">
+          <bt:Set Name="Mailbox"/>
+        </bt:Sets>
+      </Requirements>
+      <Hosts>
+        <Host xsi:type="MailHost">
+          <DesktopFormFactor>
+            <ExtensionPoint xsi:type="MessageComposeCommandSurface">
+              <OfficeTab id="TabDefault">
+                <Group id="AI.msgComposeGroup">
+                  <Label resid="GroupLabelCompose"/>
+                  <Control xsi:type="Button" id="msgComposeOpenPaneButton">
+                    <Label resid="TaskpaneButton.Label"/>
+                    <Supertip>
+                      <Title resid="TaskpaneButton.Label"/>
+                      <Description resid="TaskpaneButton.Tooltip"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="IconAi.16x16"/>
+                      <bt:Image size="32" resid="IconAi.32x32"/>
+                      <bt:Image size="80" resid="IconAi.80x80"/>
+                    </Icon>
+                    <Action xsi:type="ShowTaskpane">
+                      <SourceLocation resid="Taskpane.ComposeUrl"/>
+                      <SupportsPinning>true</SupportsPinning>
+                    </Action>
+                  </Control>
+                </Group>
+              </OfficeTab>
+            </ExtensionPoint>
+            <ExtensionPoint xsi:type="MessageReadCommandSurface">
+              <OfficeTab id="TabDefault">
+                <Group id="AI.msgReadGroup">
+                  <Label resid="GroupLabelRead"/>
+                  <Control xsi:type="Button" id="msgReadOpenPaneButton">
+                    <Label resid="TaskpaneButton.Label"/>
+                    <Supertip>
+                      <Title resid="TaskpaneButton.Label"/>
+                      <Description resid="TaskpaneButton.Tooltip"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="IconAi.16x16"/>
+                      <bt:Image size="32" resid="IconAi.32x32"/>
+                      <bt:Image size="80" resid="IconAi.80x80"/>
+                    </Icon>
+                    <Action xsi:type="ShowTaskpane">
+                      <SourceLocation resid="Taskpane.SummaryUrl"/>
+                      <SupportsPinning>true</SupportsPinning>
+                    </Action>
+                  </Control>
+                </Group>
+              </OfficeTab>
+            </ExtensionPoint>
+          </DesktopFormFactor>
+        </Host>
+      </Hosts>
+      <Resources>
+        <bt:Images>
+          <bt:Image id="IconAi.16x16" DefaultValue="https://localhost:3000/assets/ribbon-ai-16.png"/>
+          <bt:Image id="IconAi.32x32" DefaultValue="https://localhost:3000/assets/ribbon-ai-32.png"/>
+          <bt:Image id="IconAi.80x80" DefaultValue="https://localhost:3000/assets/ribbon-ai-80.png"/>
+        </bt:Images>
+        <bt:Urls>
+          <bt:Url id="Taskpane.ComposeUrl" DefaultValue="https://localhost:3000/taskpane.html?action=compose"/>
+          <bt:Url id="Taskpane.SummaryUrl" DefaultValue="https://localhost:3000/taskpane.html?action=summary"/>
+        </bt:Urls>
+        <bt:ShortStrings>
+          <bt:String id="GroupLabelCompose" DefaultValue="Outlook AI Assistant"/>
+          <bt:String id="GroupLabelRead" DefaultValue="Outlook AI Assistant"/>
+          <bt:String id="TaskpaneButton.Label" DefaultValue="AI Assistant"/>
+        </bt:ShortStrings>
+        <bt:LongStrings>
+          <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Open AI workflows to draft replies, improve drafts, summarize, and translate emails."/>
+        </bt:LongStrings>
+      </Resources>
+    </VersionOverrides>
   </VersionOverrides>
 </OfficeApp>
 
