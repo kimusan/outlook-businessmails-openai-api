@@ -769,6 +769,18 @@ export default function App(props: AppProps) {
     saveResultHistoryByItem(historyByItem);
   }, [historyByItem]);
 
+  // Copy the boot diagnostics collected before React mounted (probe log +
+  // bundle startup messages) into the debug panel, so a startup problem that
+  // flashed by in the placeholder stays inspectable.
+  React.useEffect(() => {
+    const bootLog = (window as unknown as { __bootLog?: string[] }).__bootLog;
+    if (Array.isArray(bootLog) && bootLog.length > 0) {
+      const timestamp = new Date().toISOString();
+      const entry = `[${timestamp}] Boot diagnostics\n${bootLog.join("\n")}`;
+      setDebugLog((previous) => [entry, ...previous].slice(0, 80));
+    }
+  }, []);
+
   React.useEffect(() => {
     const syncCurrentItemId = () => {
       const nextId = getCurrentItemIdOrEmpty();

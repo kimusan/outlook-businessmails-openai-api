@@ -29,11 +29,13 @@ let reactMounted = false;
 
 // Route startup messages through the boot-report probe when present so the
 // probe's log and the bundle's messages form one timeline in the placeholder.
-const showBootStatus = (message: string) => {
+// isError=true reveals the collected log in the placeholder; info messages
+// leave it at the plain "Loading..." text so a healthy boot looks clean.
+const showBootStatus = (message: string, isError = false) => {
   const bootReport = (window as any).__bootReport;
   if (typeof bootReport === "function") {
-    bootReport(message);
-  } else if (bootStatus && !reactMounted) {
+    bootReport(message, isError);
+  } else if (isError && bootStatus && !reactMounted) {
     bootStatus.textContent = message;
   }
 };
@@ -48,9 +50,9 @@ window.addEventListener(
     const target = event.target as HTMLElement | null;
     const src = target ? (target as HTMLScriptElement).src : undefined;
     if (src) {
-      showBootStatus(`Failed to load ${src}`);
+      showBootStatus(`Failed to load ${src}`, true);
     } else if (event.message) {
-      showBootStatus(`Startup error: ${event.message}`);
+      showBootStatus(`Startup error: ${event.message}`, true);
     }
   },
   true
@@ -59,7 +61,7 @@ window.addEventListener(
 window.addEventListener("unhandledrejection", (event) => {
   const reason = (event as PromiseRejectionEvent).reason;
   const message = reason && reason.message ? reason.message : String(reason);
-  showBootStatus(`Startup error: ${message}`);
+  showBootStatus(`Startup error: ${message}`, true);
 });
 
 window.setTimeout(() => {
@@ -67,7 +69,8 @@ window.setTimeout(() => {
     showBootStatus(
       `Office.js did not finish initializing (build ${__TASKPANE_BUILD_ID__}). ` +
         `Office API present: ${typeof Office !== "undefined"}. ` +
-        "Close and reopen this pane, or restart Outlook."
+        "Close and reopen this pane, or restart Outlook.",
+      true
     );
   }
 }, 15000);
