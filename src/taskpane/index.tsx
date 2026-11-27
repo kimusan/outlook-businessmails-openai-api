@@ -29,13 +29,20 @@ let reactMounted = false;
 
 // Route startup messages through the boot-report probe when present so the
 // probe's log and the bundle's messages form one timeline in the placeholder.
-// isError=true reveals the collected log in the placeholder; info messages
-// leave it at the plain "Loading..." text so a healthy boot looks clean.
-const showBootStatus = (message: string, isError = false) => {
+// isError=true records an error line; revealNow=true marks a definitive boot
+// failure and reveals the collected log. Plain runtime errors are recorded
+// only (Outlook's host bridge throws a benign one on most loads) - the
+// watchdogs reveal if the boot genuinely fails.
+const showBootStatus = (message: string, isError = false, revealNow = false) => {
   const bootReport = (window as any).__bootReport;
   if (typeof bootReport === "function") {
-    bootReport(message, isError);
-  } else if (isError && bootStatus && !reactMounted) {
+    bootReport(message, isError, revealNow);
+    if (revealNow && typeof (window as any).__bootReveal === "function") {
+      (window as any).__bootReveal();
+    }
+    return;
+  }
+  if (isError && bootStatus && !reactMounted) {
     bootStatus.textContent = message;
   }
 };
@@ -43,14 +50,15 @@ const showBootStatus = (message: string, isError = false) => {
 showBootStatus(`Starting\u2026 (build ${__TASKPANE_BUILD_ID__})`);
 
 // Script/resource load failures (e.g. office.js blocked or unreachable) do
-// not bubble, so capture them on the window phase.
+// not bubble, so capture them on the window phase. A failed load is
+// definitively fatal - reveal immediately.
 window.addEventListener(
   "error",
   (event) => {
     const target = event.target as HTMLElement | null;
     const src = target ? (target as HTMLScriptElement).src : undefined;
     if (src) {
-      showBootStatus(`Failed to load ${src}`, true);
+      showBootStatus(`Failed to load ${src}`, true, true);
     } else if (event.message) {
       showBootStatus(`Startup error: ${event.message}`, true);
     }
@@ -70,6 +78,7 @@ window.setTimeout(() => {
       `Office.js did not finish initializing (build ${__TASKPANE_BUILD_ID__}). ` +
         `Office API present: ${typeof Office !== "undefined"}. ` +
         "Close and reopen this pane, or restart Outlook.",
+      true,
       true
     );
   }
