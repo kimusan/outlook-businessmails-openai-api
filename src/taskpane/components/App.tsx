@@ -30,6 +30,7 @@ import {
   detectTextLanguage,
   buildEnrichedThreadContext,
 } from "../../shared/outlookContext";
+import { resolveInlineImagesInHtml } from "../../shared/inlineImages";
 import {
   buildChatMessages,
   buildImproveDraftMessages,
@@ -2222,7 +2223,20 @@ export default function App(props: AppProps) {
           // translated batch is spliced in as it returns, with a flash
           // animation on every changed segment (dstranslator-style), so the
           // user watches the translation happen instead of waiting.
-          const sanitizedHtml = sanitizeHtmlFragment(bodyHtml);
+          //
+          // Inline images arrive as cid: references that only resolve inside
+          // Outlook; rewrite them to data: URIs (attachment fetch) so the
+          // dialog copy shows the same images as the original mail.
+          const inlineImages = await resolveInlineImagesInHtml(bodyHtml);
+          if (inlineImages.references > 0) {
+            appendDebugLog("In-place translation: inline images", {
+              references: inlineImages.references,
+              resolved: inlineImages.resolved,
+              unresolved: inlineImages.unresolved,
+              skippedOversize: inlineImages.skippedOversize,
+            });
+          }
+          const sanitizedHtml = sanitizeHtmlFragment(inlineImages.html);
           const parsedBody = parseMailBodyHtml(sanitizedHtml);
           if (!parsedBody || parsedBody.segments.length === 0) {
             showToast("Nothing translatable found.");
